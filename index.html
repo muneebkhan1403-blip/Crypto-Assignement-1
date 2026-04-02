@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Crypto Toolkit</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #141e30, #243b55);
+    color: white;
+}
+
+/* NAVBAR */
+.nav {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    padding: 20px;
+}
+
+.nav button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    background: #00c6ff;
+}
+
+.nav button:hover {
+    transform: scale(1.05);
+}
+
+/* PANEL */
+.container {
+    display: none;
+    width: 400px;
+    margin: auto;
+    padding: 25px;
+    border-radius: 15px;
+    background: rgba(255,255,255,0.1);
+    text-align: center;
+}
+
+.active {
+    display: block;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 8px;
+    border: none;
+}
+
+button {
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin: 5px;
+    font-weight: bold;
+}
+
+.encrypt { background:#00c9ff; }
+.decrypt { background:#ff5e62; color:white; }
+.clear { background:#444; color:white; }
+
+.output {
+    margin-top: 15px;
+    padding: 10px;
+    background: rgba(0,0,0,0.4);
+    border-radius: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="nav">
+    <button onclick="show('caesar')">Caesar</button>
+    <button onclick="show('rail')">Rail Fence</button>
+    <button onclick="show('sha')">SHA-512</button>
+</div>
+
+<!-- ================= CAESAR ================= -->
+<div id="caesar" class="container active">
+    <h2>Caesar Cipher Tool</h2>
+
+    <input id="message" placeholder="Enter message">
+    <input id="shift" type="number" placeholder="Enter key">
+
+    <button class="encrypt" onclick="encryptText()">Encrypt</button>
+    <button class="decrypt" onclick="decryptText()">Decrypt</button>
+    <button class="clear" onclick="clearText()">Reset</button>
+
+    <p id="output" class="output"></p>
+</div>
+
+<!-- ================= RAIL FENCE ================= -->
+<div id="rail" class="container">
+    <h2>Rail Fence Cipher</h2>
+
+    <input id="text" placeholder="Enter text">
+    <input id="key" type="number" placeholder="Enter rails">
+
+    <button class="encrypt" onclick="process('enc')">Encrypt</button>
+    <button class="decrypt" onclick="process('dec')">Decrypt</button>
+
+    <div id="result" class="output"></div>
+</div>
+
+<!-- ================= SHA ================= -->
+<div id="sha" class="container">
+    <h2>Secure Hash (SHA-512)</h2>
+
+    <textarea id="inputData" placeholder="Enter message"></textarea>
+
+    <button class="encrypt" onclick="generate()">Generate Hash</button>
+    <button class="clear" onclick="clearAll()">Reset</button>
+
+    <div id="hashOutput" class="output">Hash will appear here...</div>
+</div>
+
+<script>
+
+/* SWITCH */
+function show(id){
+    document.querySelectorAll('.container').forEach(c => c.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+/* ================= CAESAR ================= */
+function encryptText(){
+    let text=document.getElementById("message").value.toUpperCase();
+    let key=parseInt(document.getElementById("shift").value);
+    let result="";
+
+    for(let i=0;i<text.length;i++){
+        let char=text[i];
+
+        if(char>="A" && char<="Z"){
+            let code=text.charCodeAt(i);
+            let shifted=((code-65+key)%26)+65;
+            result+=String.fromCharCode(shifted);
+        } else {
+            result+=char;
+        }
+    }
+    document.getElementById("output").innerHTML="Encrypted: "+result;
+}
+
+function decryptText(){
+    let text=document.getElementById("message").value.toUpperCase();
+    let key=parseInt(document.getElementById("shift").value);
+    let result="";
+
+    for(let i=0;i<text.length;i++){
+        let char=text[i];
+
+        if(char>="A" && char<="Z"){
+            let code=text.charCodeAt(i);
+            let shifted=((code-65-key+26)%26)+65;
+            result+=String.fromCharCode(shifted);
+        } else {
+            result+=char;
+        }
+    }
+    document.getElementById("output").innerHTML="Decrypted: "+result;
+}
+
+function clearText(){
+    message.value="";
+    shift.value="";
+    output.innerHTML="";
+}
+
+/* ================= RAIL FENCE ================= */
+function buildPattern(len, rails){
+    let pattern=[], row=0, dir=1;
+
+    for(let i=0;i<len;i++){
+        pattern.push(row);
+        if(row==0) dir=1;
+        else if(row==rails-1) dir=-1;
+        row+=dir;
+    }
+    return pattern;
+}
+
+function encrypt(text, rails){
+    let pattern=buildPattern(text.length, rails);
+    let rows=Array.from({length:rails},()=> "");
+
+    for(let i=0;i<text.length;i++){
+        rows[pattern[i]]+=text[i];
+    }
+    return rows.join("");
+}
+
+function decrypt(cipher, rails){
+    let pattern=buildPattern(cipher.length, rails);
+    let result=Array(cipher.length);
+
+    let railCount=Array(rails).fill(0);
+    pattern.forEach(r=>railCount[r]++);
+
+    let railsArr=[], index=0;
+
+    for(let i=0;i<rails;i++){
+        railsArr[i]=cipher.slice(index,index+railCount[i]).split("");
+        index+=railCount[i];
+    }
+
+    for(let i=0;i<cipher.length;i++){
+        result[i]=railsArr[pattern[i]].shift();
+    }
+
+    return result.join("");
+}
+
+function process(type){
+    let text=document.getElementById("text").value.replace(/\s/g,"");
+    let key=parseInt(document.getElementById("key").value);
+
+    if(!text || key<2){
+        result.innerText="Invalid input!";
+        return;
+    }
+
+    let output=(type==="enc")?encrypt(text,key):decrypt(text,key);
+    document.getElementById("result").innerText=output;
+}
+
+/* ================= SHA ================= */
+async function generate(){
+    let message=document.getElementById("inputData").value;
+    let output=document.getElementById("hashOutput");
+
+    if(!message){
+        output.innerHTML="⚠ Enter text!";
+        return;
+    }
+
+    const encoder=new TextEncoder();
+    const data=encoder.encode(message);
+    const hashBuffer=await crypto.subtle.digest("SHA-512", data);
+    const hashArray=Array.from(new Uint8Array(hashBuffer));
+    const finalHash=hashArray.map(b=>b.toString(16).padStart(2,'0')).join('');
+
+    output.innerHTML="<b>SHA-512:</b><br>"+finalHash;
+}
+
+function clearAll(){
+    inputData.value="";
+    hashOutput.innerHTML="Hash will appear here...";
+}
+
+</script>
+
+</body>
+</html>
